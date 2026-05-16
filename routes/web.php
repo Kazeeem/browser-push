@@ -15,13 +15,19 @@ Route::get('/', function () {
 });
 
 Route::get('/dashboard', function () {
-    return Inertia::render('Dashboard');
+    return Inertia::render('Dashboard', [
+        'vapidKey' => config('webpush.vapid.public_key'),
+        'csrfToken' => csrf_token(),
+    ]);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::post('/push/subscribe', [ProfileController::class, 'subscribeToNotification']);
+    Route::post('/push/send-message', [ProfileController::class, 'sendNotification']);
 });
 
 require __DIR__.'/auth.php';

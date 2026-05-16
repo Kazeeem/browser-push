@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Notifications\WebPushNotification;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,5 +60,30 @@ class ProfileController extends Controller
         $request->session()->regenerateToken();
 
         return Redirect::to('/');
+    }
+
+    public function subscribeToNotification(Request $request)
+    {
+        $user = $request->user();
+        $user->updatePushSubscription($request->endpoint, $request->key, $request->token, $request->encoding);
+
+        return response([
+            'success' => true,
+            'message' => 'Subscribed successfully',
+        ]);
+    }
+
+    public function sendNotification(Request $request)
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string'],
+            'message' => ['required', 'string', 'max:255'],
+        ]);
+
+        $request->user()->notify(new WebPushNotification($data['title'], $data['message']));
+        return response([
+            'success' => true,
+            'message' => 'Notification has been sent successfully',
+        ]);
     }
 }
